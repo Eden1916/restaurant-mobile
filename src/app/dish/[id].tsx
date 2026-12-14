@@ -62,7 +62,8 @@ export default function DishDetail(){
     }
 
     const image = getImageUrl(dish.image_url)
-    const qty = cart[dish.id] ?? 0
+    const dishId = String(dish.id)
+    const qty = cart[dishId] ?? 0
 
     return (
         <>
@@ -84,7 +85,7 @@ export default function DishDetail(){
                 <View style={styles.qtyRow}>
                     <Pressable
                         style={[styles.qtyBtn, qty === 0 && styles.qtyBtnDisabled]}
-                        onPress={() => removeFromCart(dish.id)}
+                        onPress={() => removeFromCart(dishId)}
                         disabled={qty === 0}
                     >
                         <Text style={styles.qtyBtnText}>−</Text>
@@ -92,7 +93,7 @@ export default function DishDetail(){
                     <Text style={styles.qtyCount}>{qty}</Text>
                     <Pressable
                         style={[styles.qtyBtn, dish.is_available === false && styles.notAvailable]}
-                        onPress={() => addToCart(dish.id)}
+                        onPress={() => addToCart(dishId)}
                         disabled={dish.is_available === false}
                     >
                         <Text style={styles.qtyBtnText}>+</Text>
@@ -101,7 +102,7 @@ export default function DishDetail(){
 
                 <Pressable
                     style={[styles.order, dish.is_available === false && styles.notAvailable]}
-                    onPress={() => addToCart(dish.id)}
+                    onPress={() => addToCart(dishId)}
                     disabled={dish.is_available === false}
                 >
                     <Text style={styles.orderText}>

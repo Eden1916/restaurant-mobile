@@ -1,17 +1,52 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+
+export type MenuItem = {
+  id: string;
+  name: string;
+  price: number;
+  image_url: string;
+  description: string | null;
+  category_name: string;
+  is_available: boolean;
+};
 
 type Cart = Record<string, number>;
 
 type CartContextValue = {
+  // menu data
+  menuList: MenuItem[];
+  menuLoading: boolean;
+  menuError: string;
+  retryMenu: () => void;
+  // cart
   cart: Cart;
   addToCart: (id: string) => void;
   removeFromCart: (id: string) => void;
+  clearCart: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const [menuList, setMenuList] = useState<MenuItem[]>([]);
+  const [menuLoading, setMenuLoading] = useState(true);
+  const [menuError, setMenuError] = useState("");
   const [cart, setCart] = useState<Cart>({});
+
+  useEffect(() => { fetchMenu(); }, []);
+
+  function fetchMenu() {
+    setMenuLoading(true);
+    setMenuError("");
+    fetch(`${process.env.EXPO_PUBLIC_API_URL}/menu`)
+      .then((r) => r.json())
+      .then((d) => setMenuList(Array.isArray(d) ? d : []))
+      .catch((err) => {
+        console.log(err.message);
+        setMenuError("Can't fetch the menu items!");
+      })
+      .finally(() => setMenuLoading(false));
+  }
 
   function addToCart(id: string) {
     setCart((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
@@ -28,8 +63,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   }
 
+  function clearCart() {
+    setCart({});
+  }
+
   return (
-    <CartContext.Provider value={{ cart, addToCart, removeFromCart }}>
+    <CartContext.Provider
+      value={{ menuList, menuLoading, menuError, retryMenu: fetchMenu, cart, addToCart, removeFromCart, clearCart }}
+    >
       {children}
     </CartContext.Provider>
   );

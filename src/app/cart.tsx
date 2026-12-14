@@ -1,0 +1,133 @@
+import { useCart, type MenuItem } from "@/context/CartContext";
+import { getImageUrl } from "@/utils/images";
+import { useRouter } from "expo-router";
+import { Alert, FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
+
+type CartLine = {
+  item: MenuItem;
+  qty: number;
+  lineTotal: number;
+};
+
+export default function CartScreen() {
+  const { cart, menuList, addToCart, removeFromCart, clearCart } = useCart();
+  const router = useRouter();
+
+  // Build a list of lines, skipping any id that isn't in menuList yet
+  const lines: CartLine[] = Object.entries(cart)
+    .map(([id, qty]) => {
+      const item = menuList.find((m) => String(m.id) === String(id));
+      if (!item) return null;
+      return { item, qty, lineTotal: item.price * qty };
+    })
+    .filter((line): line is CartLine => line !== null);
+
+  const orderTotal = lines.reduce((sum, l) => sum + l.lineTotal, 0);
+
+  function handlePlaceOrder() {
+    Alert.alert(
+      "Order placed!",
+      `Your order of ${orderTotal} ETB has been received. We'll have it ready soon.`,
+      [{ text: "OK", onPress: () => { clearCart(); router.replace("/"); } }]
+    );
+  }
+
+  if (lines.length === 0) {
+    return (
+      <View style={styles.empty}>
+        <Text style={styles.emptyText}>Your cart is empty</Text>
+        <Pressable style={styles.btn} onPress={() => router.replace("/")}>
+          <Text style={styles.btnText}>Browse the menu</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.screen}>
+      <FlatList
+        data={lines}
+        keyExtractor={(l) => l.item.id}
+        contentContainerStyle={styles.list}
+        renderItem={({ item: line }) => {
+          const photo = getImageUrl(line.item.image_url);
+          return (
+            <View style={styles.row}>
+              {photo ? (
+                <Image source={{ uri: photo }} style={styles.thumb} />
+              ) : (
+                <View style={[styles.thumb, styles.noThumb]}>
+                  <Text style={styles.noThumbText}>No image</Text>
+                </View>
+              )}
+
+              <View style={styles.rowInfo}>
+                <Text style={styles.itemName}>{line.item.name}</Text>
+                <Text style={styles.itemPrice}>{line.item.price} ETB each</Text>
+
+                <View style={styles.qtyRow}>
+                  <Pressable
+                    style={[styles.qtyBtn, line.qty === 0 && styles.qtyBtnDisabled]}
+                    onPress={() => removeFromCart(line.item.id)}
+                    disabled={line.qty === 0}
+                  >
+                    <Text style={styles.qtyBtnText}>−</Text>
+                  </Pressable>
+                  <Text style={styles.qtyCount}>{line.qty}</Text>
+                  <Pressable
+                    style={styles.qtyBtn}
+                    onPress={() => addToCart(line.item.id)}
+                  >
+                    <Text style={styles.qtyBtnText}>+</Text>
+                  </Pressable>
+                </View>
+              </View>
+
+              <Text style={styles.lineTotal}>{line.lineTotal} ETB</Text>
+            </View>
+          );
+        }}
+      />
+
+      {/* Fixed footer */}
+      <View style={styles.footer}>
+        <Text style={styles.total}>Total: {orderTotal} ETB</Text>
+        <Pressable style={styles.placeBtn} onPress={handlePlaceOrder}>
+          <Text style={styles.placeBtnText}>Place Order</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: "rgb(183, 181, 182)" },
+
+  // empty state
+  empty: { flex: 1, backgroundColor: "rgb(183, 181, 182)", justifyContent: "center", alignItems: "center", gap: 16 },
+  emptyText: { fontSize: 18, color: "#464545", fontWeight: "bold" },
+  btn: { backgroundColor: "rgb(100, 35, 5)", paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
+  btnText: { color: "white", fontWeight: "bold" },
+
+  // list
+  list: { padding: 10, paddingBottom: 160 },
+  row: { flexDirection: "row", alignItems: "center", backgroundColor: "white", borderRadius: 10, marginBottom: 8, padding: 10, elevation: 2 },
+  thumb: { width: 70, height: 70, borderRadius: 6, resizeMode: "cover", marginRight: 10 },
+  noThumb: { backgroundColor: "rgba(152, 153, 152, 0.2)", justifyContent: "center", alignItems: "center" },
+  noThumbText: { fontSize: 10, color: "rgb(109, 107, 109)", textAlign: "center" },
+  rowInfo: { flex: 1 },
+  itemName: { fontWeight: "bold", fontSize: 15, color: "rgb(97, 5, 5)", marginBottom: 2 },
+  itemPrice: { color: "#555", fontSize: 13, marginBottom: 6 },
+  qtyRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  qtyBtn: { backgroundColor: "rgb(196, 94, 5)", width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  qtyBtnDisabled: { backgroundColor: "rgb(190, 190, 190)" },
+  qtyBtnText: { color: "white", fontSize: 18, fontWeight: "bold", lineHeight: 22 },
+  qtyCount: { fontSize: 16, fontWeight: "bold", minWidth: 24, textAlign: "center", color: "rgb(97, 5, 5)" },
+  lineTotal: { fontWeight: "bold", color: "rgb(60, 3, 3)", fontSize: 14, marginLeft: 8, minWidth: 70, textAlign: "right" },
+
+  // footer
+  footer: { position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: "white", padding: 16, borderTopWidth: 1, borderTopColor: "rgb(220, 220, 220)", gap: 10, elevation: 8 },
+  total: { textAlign: "center", fontSize: 18, fontWeight: "bold", color: "rgb(97, 5, 5)" },
+  placeBtn: { backgroundColor: "rgb(100, 35, 5)", paddingVertical: 12, borderRadius: 8, alignItems: "center" },
+  placeBtnText: { color: "white", fontWeight: "bold", fontSize: 16 },
+});

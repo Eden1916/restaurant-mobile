@@ -6,6 +6,7 @@ export default function RootLayout() {
     <CartProvider>
       <Stack>
         <Stack.Screen name="index" options={{ title: "Menu" }} />
+        <Stack.Screen name="cart" options={{ title: "Your Cart" }} />
       </Stack>
     </CartProvider>
   );
