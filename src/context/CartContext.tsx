@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 export type MenuItem = {
   id: string;
@@ -27,13 +28,43 @@ type CartContextValue = {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
+const CART_KEY = "cart";
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [menuList, setMenuList] = useState<MenuItem[]>([]);
   const [menuLoading, setMenuLoading] = useState(true);
   const [menuError, setMenuError] = useState("");
   const [cart, setCart] = useState<Cart>({});
+  // Tracks whether the persisted cart has been loaded yet.
+  // The save effect checks this so it never overwrites storage before the
+  // load finishes.
+  const loaded = useRef(false);
 
-  useEffect(() => { fetchMenu(); }, []);
+  // Load persisted cart once on mount
+  useEffect(() => {
+    async function loadCart() {
+      try {
+        const saved = await AsyncStorage.getItem(CART_KEY);
+        if (saved) {
+          setCart(JSON.parse(saved));
+        }
+      } catch (e) {
+        console.log("Failed to load cart from storage:", e);
+      } finally {
+        loaded.current = true;
+      }
+    }
+    loadCart();
+    fetchMenu();
+  }, []);
+
+  // Persist cart whenever it changes, but only after the initial load
+  useEffect(() => {
+    if (!loaded.current) return;
+    AsyncStorage.setItem(CART_KEY, JSON.stringify(cart)).catch((e) =>
+      console.log("Failed to save cart:", e)
+    );
+  }, [cart]);
 
   function fetchMenu() {
     setMenuLoading(true);
