@@ -1,3 +1,4 @@
+import { useCart } from '@/context/CartContext';
 import { getImageUrl } from '@/utils/images';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from "react";
@@ -9,7 +10,7 @@ export default function Index() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [selectedCategory, setSelectedCategory] = useState("All")
-  const [cart, setCart] = useState<Record<string, number>>({})
+  const { cart } = useCart()
   const router = useRouter()
 
 useEffect(() => {menuItems()}, [])
@@ -34,10 +35,6 @@ function handleRetry(){
   menuItems()
 }
 
-function addToCart(id: string) {
-  setCart((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }))
-}
-
 
 if(loading){
   return(
@@ -57,7 +54,7 @@ else if(error) {
 //when a ctegory is clicked the menu items under that category will be visible
      const visibleItems = selectedCategory ==="All" ? item : item.filter((menu)=>menu.category_name === selectedCategory)
 
-     const cartTotal = Object.values(cart).reduce((sum, qty) => sum + qty, 0)
+     const cartTotal = Object.values(cart).reduce((sum: number, qty: number) => sum + qty, 0)
 
      //the category name form the database to have a button the the screen
      const categories = Array.from(new Set(item.map((category)=>category.category_name)))
@@ -99,9 +96,9 @@ else if(error) {
         <Text style={styles.menuName}>{item.name}</Text>
         <Text style={styles.description} numberOfLines={2}>{item.description}</Text>
         <Text style={styles.price}>{item.price} ETB</Text>
-        <Pressable style={styles.order} onPress={() => addToCart(item.id)}>
+        <Pressable style={styles.order} onPress={() => router.push({pathname: "/dish/[id]", params:{id:item.id}})}>
           <Text style={styles.orderText}>
-            {cart[item.id] ? `Ordered (${cart[item.id]})` : "Order Now"}
+            {cart[item.id] ? `In cart (${cart[item.id]})` : "View Details"}
           </Text>
         </Pressable>
         </View>
