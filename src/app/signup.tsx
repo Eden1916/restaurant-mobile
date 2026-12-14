@@ -1,5 +1,6 @@
 import { useAuth } from "@/context/AuthContext";
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
+import { Eye, EyeOff, Lock, Mail, User } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -12,6 +13,8 @@ export default function SignupScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -56,47 +59,69 @@ export default function SignupScreen() {
           <Text style={styles.subtitle}>Join us to start ordering</Text>
 
           <Text style={styles.label}>Username</Text>
-          <TextInput
-            style={[styles.input, errors.username && styles.inputError]}
-            placeholder="Abebe Bikila"
-            placeholderTextColor="#aaa"
-            value={username}
-            onChangeText={setUsername}
-          />
+          <View style={[styles.inputRow, errors.username && styles.inputRowError]}>
+            <User size={16} color="#aaa" style={styles.inputIcon} />
+            <TextInput
+              style={styles.inputFlex}
+              placeholder="Abebe Bikila"
+              placeholderTextColor="#aaa"
+              value={username}
+              onChangeText={setUsername}
+            />
+          </View>
           {errors.username ? <Text style={styles.fieldError}>{errors.username}</Text> : null}
 
           <Text style={styles.label}>Email</Text>
-          <TextInput
-            style={[styles.input, errors.email && styles.inputError]}
-            placeholder="you@example.com"
-            placeholderTextColor="#aaa"
-            autoCapitalize="none"
-            keyboardType="email-address"
-            value={email}
-            onChangeText={setEmail}
-          />
+          <View style={[styles.inputRow, errors.email && styles.inputRowError]}>
+            <Mail size={16} color="#aaa" style={styles.inputIcon} />
+            <TextInput
+              style={styles.inputFlex}
+              placeholder="you@example.com"
+              placeholderTextColor="#aaa"
+              autoCapitalize="none"
+              keyboardType="email-address"
+              value={email}
+              onChangeText={setEmail}
+            />
+          </View>
           {errors.email ? <Text style={styles.fieldError}>{errors.email}</Text> : null}
 
           <Text style={styles.label}>Password</Text>
-          <TextInput
-            style={[styles.input, errors.password && styles.inputError]}
-            placeholder="At least 6 characters"
-            placeholderTextColor="#aaa"
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-          />
+          <View style={[styles.inputRow, errors.password && styles.inputRowError]}>
+            <Lock size={16} color="#aaa" style={styles.inputIcon} />
+            <TextInput
+              style={styles.inputFlex}
+              placeholder="At least 6 characters"
+              placeholderTextColor="#aaa"
+              secureTextEntry={!showPassword}
+              value={password}
+              onChangeText={setPassword}
+            />
+            <Pressable style={styles.eyeBtn} onPress={() => setShowPassword((v) => !v)}>
+              {showPassword
+                ? <EyeOff size={18} color="#888" />
+                : <Eye size={18} color="#888" />}
+            </Pressable>
+          </View>
           {errors.password ? <Text style={styles.fieldError}>{errors.password}</Text> : null}
 
           <Text style={styles.label}>Confirm password</Text>
-          <TextInput
-            style={[styles.input, errors.confirm && styles.inputError]}
-            placeholder="Repeat your password"
-            placeholderTextColor="#aaa"
-            secureTextEntry
-            value={confirm}
-            onChangeText={setConfirm}
-          />
+          <View style={[styles.inputRow, errors.confirm && styles.inputRowError]}>
+            <Lock size={16} color="#aaa" style={styles.inputIcon} />
+            <TextInput
+              style={styles.inputFlex}
+              placeholder="Repeat your password"
+              placeholderTextColor="#aaa"
+              secureTextEntry={!showConfirm}
+              value={confirm}
+              onChangeText={setConfirm}
+            />
+            <Pressable style={styles.eyeBtn} onPress={() => setShowConfirm((v) => !v)}>
+              {showConfirm
+                ? <EyeOff size={18} color="#888" />
+                : <Eye size={18} color="#888" />}
+            </Pressable>
+          </View>
           {errors.confirm ? <Text style={styles.fieldError}>{errors.confirm}</Text> : null}
 
           {serverError ? <Text style={styles.serverError}>{serverError}</Text> : null}
@@ -130,8 +155,11 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, fontWeight: "bold", color: "rgb(97, 5, 5)", textAlign: "center", marginBottom: 4 },
   subtitle: { textAlign: "center", color: "#666", marginBottom: 24 },
   label: { fontSize: 13, fontWeight: "600", color: "#333", marginBottom: 4, marginTop: 12 },
-  input: { borderWidth: 1, borderColor: "#ddd", borderRadius: 8, padding: 12, fontSize: 15, color: "#111" },
-  inputError: { borderColor: "#c0392b" },
+  inputRow: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: "#ddd", borderRadius: 8, backgroundColor: "#f9f9f9" },
+  inputRowError: { borderColor: "#c0392b" },
+  inputIcon: { marginLeft: 12 },
+  inputFlex: { flex: 1, paddingHorizontal: 10, paddingVertical: 12, fontSize: 15, color: "#111" },
+  eyeBtn: { paddingHorizontal: 12, paddingVertical: 10 },
   fieldError: { color: "#c0392b", fontSize: 12, marginTop: 2 },
   serverError: { color: "#c0392b", marginTop: 10, textAlign: "center", fontSize: 13 },
   btn: { backgroundColor: "rgb(100, 35, 5)", borderRadius: 8, padding: 14, alignItems: "center", marginTop: 20 },
