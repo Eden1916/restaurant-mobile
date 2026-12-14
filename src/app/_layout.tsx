@@ -7,10 +7,11 @@ export default function RootLayout() {
     <AuthProvider>
       <CartProvider>
         <Stack>
-          <Stack.Screen name="index" options={{ title: "Menu" }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="cart" options={{ title: "Your Cart" }} />
-          <Stack.Screen name="login" options={{ title: "Sign In", headerBackTitle: "Back" }} />
-          <Stack.Screen name="signup" options={{ title: "Create Account", headerBackTitle: "Back" }} />
+          <Stack.Screen name="dish/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="login" options={{ title: "Sign In" }} />
+          <Stack.Screen name="signup" options={{ title: "Create Account" }} />
         </Stack>
       </CartProvider>
     </AuthProvider>
