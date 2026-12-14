@@ -5,8 +5,9 @@ const TOKEN_KEY = "auth_token";
 
 export type AuthUser = {
   id: string;
-  name: string;
+  username: string;
   email: string;
+  role: string;
 };
 
 type AuthContextValue = {
@@ -14,7 +15,7 @@ type AuthContextValue = {
   token: string | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  signup: (name: string, email: string, password: string) => Promise<void>;
+  signup: (username: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -69,11 +70,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user);
   }
 
-  async function signup(name: string, email: string, password: string) {
+  async function signup(username: string, email: string, password: string) {
     const res = await fetch(`${process.env.EXPO_PUBLIC_API_URL}/auth/signup`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({ username, email, password }),
     });
     const data = await res.json();
     if (!res.ok) {

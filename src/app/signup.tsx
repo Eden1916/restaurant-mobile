@@ -8,7 +8,7 @@ export default function SignupScreen() {
   const router = useRouter();
   const { redirect } = useLocalSearchParams<{ redirect?: string }>();
 
-  const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -18,7 +18,9 @@ export default function SignupScreen() {
 
   function validate(): boolean {
     const e: Record<string, string> = {};
-    if (!name.trim()) e.name = "Name is required.";
+    if (!username.trim()) e.username = "Username is required.";
+    else if (!/^[a-zA-Z\s]+$/.test(username)) e.username = "Username must contain only letters and spaces.";
+    else if (username.trim().length < 2) e.username = "Username must be at least 2 characters.";
     if (!email.trim()) e.email = "Email is required.";
     else if (!/\S+@\S+\.\S+/.test(email)) e.email = "Enter a valid email address.";
     if (!password) e.password = "Password is required.";
@@ -34,7 +36,7 @@ export default function SignupScreen() {
 
     setSubmitting(true);
     try {
-      await signup(name.trim(), email.trim(), password);
+      await signup(username.trim(), email.trim(), password);
       router.replace((redirect as "/" | "/cart") ?? "/");
     } catch (e: unknown) {
       setServerError(e instanceof Error ? e.message : "Signup failed. Please try again.");
@@ -53,15 +55,15 @@ export default function SignupScreen() {
           <Text style={styles.title}>Create account</Text>
           <Text style={styles.subtitle}>Join us to start ordering</Text>
 
-          <Text style={styles.label}>Full name</Text>
+          <Text style={styles.label}>Username</Text>
           <TextInput
-            style={[styles.input, errors.name && styles.inputError]}
+            style={[styles.input, errors.username && styles.inputError]}
             placeholder="Abebe Bikila"
             placeholderTextColor="#aaa"
-            value={name}
-            onChangeText={setName}
+            value={username}
+            onChangeText={setUsername}
           />
-          {errors.name ? <Text style={styles.fieldError}>{errors.name}</Text> : null}
+          {errors.username ? <Text style={styles.fieldError}>{errors.username}</Text> : null}
 
           <Text style={styles.label}>Email</Text>
           <TextInput

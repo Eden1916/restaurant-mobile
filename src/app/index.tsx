@@ -77,7 +77,7 @@ function MenuList({
       <View style={styles.authRow}>
         {user ? (
           <>
-            <Text style={styles.authName}>👤 {user.name}</Text>
+            <Text style={styles.authName}>👤 {user.username}</Text>
             <Pressable onPress={logout}>
               <Text style={styles.authLink}>Sign out</Text>
             </Pressable>

@@ -3,7 +3,7 @@ import { useCart, type MenuItem } from "@/context/CartContext";
 import { getImageUrl } from "@/utils/images";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
 type CartLine = {
   item: MenuItem;
@@ -40,15 +40,19 @@ export default function CartScreen() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,   // Step 7 — attach token
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          items: lines.map((l) => ({ id: l.item.id, qty: l.qty })),
-          total: orderTotal,
+          total_amount: orderTotal,
+          order_type: "dine_in",
+          items: lines.map((l) => ({
+            menu_item_id: l.item.id,
+            quantity: l.qty,
+            price: l.item.price,
+          })),
         }),
       });
 
-      // Step 7 — 401 means the token expired; log out and redirect
       if (res.status === 401) {
         await logout();
         router.replace({ pathname: "/login", params: { redirect: "/cart" } });
@@ -57,15 +61,27 @@ export default function CartScreen() {
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.message ?? "Order failed. Please try again.");
+        throw new Error(data.error ?? data.message ?? "Order failed. Please try again.");
       }
 
+      const data = await res.json();
       clearCart();
-      Alert.alert(
-        "Order placed! 🎉",
-        `Your order of ${orderTotal} ETB has been received. We'll have it ready soon.`,
-        [{ text: "OK", onPress: () => router.replace("/") }]
-      );
+
+      if (data.checkout_url) {
+        // Open the Chapa payment page in the device browser
+        Linking.openURL(data.checkout_url);
+        Alert.alert(
+          "Complete your payment",
+          "A payment page has been opened in your browser. Come back once you've paid.",
+          [{ text: "OK", onPress: () => router.replace("/") }]
+        );
+      } else {
+        Alert.alert(
+          "Order placed! 🎉",
+          `Your order of ${orderTotal} ETB has been received.`,
+          [{ text: "OK", onPress: () => router.replace("/") }]
+        );
+      }
     } catch (e: unknown) {
       Alert.alert("Error", e instanceof Error ? e.message : "Something went wrong.");
     } finally {
@@ -125,7 +141,7 @@ export default function CartScreen() {
       />
 
       <View style={styles.footer}>
-        {user && <Text style={styles.signedIn}>Signed in as {user.name}</Text>}
+        {user && <Text style={styles.signedIn}>Signed in as {user.username}</Text>}
         <Text style={styles.total}>Total: {orderTotal} ETB</Text>
         <Pressable
           style={[styles.placeBtn, placing && styles.placeBtnDisabled]}
