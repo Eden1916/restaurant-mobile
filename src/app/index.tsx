@@ -5,10 +5,11 @@ import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, 
 
 export default function Index() {
 
-  const [item, setItem] = useState<{id:string; name:string; price:number; image_url:string; description:string | null; category_name:string}[]>([])
+  const [item, setItem] = useState<{id:string; name:string; price:number; image_url:string; description:string | null; category_name:string; is_available:boolean}[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [selectedCategory, setSelectedCategory] = useState("All")
+  const [cart, setCart] = useState<Record<string, number>>({})
   const router = useRouter()
 
 useEffect(() => {menuItems()}, [])
@@ -33,6 +34,10 @@ function handleRetry(){
   menuItems()
 }
 
+function addToCart(id: string) {
+  setCart((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }))
+}
+
 
 if(loading){
   return(
@@ -52,6 +57,8 @@ else if(error) {
 //when a ctegory is clicked the menu items under that category will be visible
      const visibleItems = selectedCategory ==="All" ? item : item.filter((menu)=>menu.category_name === selectedCategory)
 
+     const cartTotal = Object.values(cart).reduce((sum, qty) => sum + qty, 0)
+
      //the category name form the database to have a button the the screen
      const categories = Array.from(new Set(item.map((category)=>category.category_name)))
      categories.unshift("All")
@@ -61,6 +68,7 @@ else if(error) {
     <View style={styles.main}>
       <Text style={styles.title}>Liyu Restaurant</Text>
       <Text style={styles.subtitle}>Authentic Ethiopian Cuisine</Text>
+      {cartTotal > 0 && <Text style={styles.cartBadge}>🛒 Cart: {cartTotal}</Text>}
       <View style={styles.buttons}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           {categories.map((category)=>{
@@ -78,13 +86,24 @@ else if(error) {
       renderItem={({item}) => {
       const photo = getImageUrl(item.image_url);
       return(
-        <Pressable onPress={() => router.push({pathname: "/dish/[id]", params:{id:item.id}})}>
+        <Pressable style={item.is_available === false && styles.notAvailable} onPress={() => router.push({pathname: "/dish/[id]", params:{id:item.id}})}>
       <View style={styles.card}>
-        <Image source={photo ? {uri:photo} : undefined} style={styles.menuImage}/>
+        {photo ? (
+          <Image source={{ uri: photo }} style={styles.menuImage} />
+        ) : (
+          <View style={[styles.menuImage, styles.noImage]}>
+            <Text style={styles.noImageText}>No image available</Text>
+          </View>
+        )}
         <View style={styles.info}>
         <Text style={styles.menuName}>{item.name}</Text>
         <Text style={styles.description} numberOfLines={2}>{item.description}</Text>
         <Text style={styles.price}>{item.price} ETB</Text>
+        <Pressable style={styles.order} onPress={() => addToCart(item.id)}>
+          <Text style={styles.orderText}>
+            {cart[item.id] ? `Ordered (${cart[item.id]})` : "Order Now"}
+          </Text>
+        </Pressable>
         </View>
       </View>
       </Pressable>)
@@ -104,11 +123,16 @@ const styles = StyleSheet.create({
   error: {color:"#900", textAlign:"center"},
   card: {backgroundColor:"white", justifyContent:"space-between", flexDirection:"row", padding:10, marginBottom:5, elevation:2, borderRadius:10},
   info: {flex:1},
+  notAvailable: {backgroundColor:"rgb(144, 144, 145)"},
   menuName: {flex:1, fontWeight:"bold", fontSize:18, textAlign:"center"},
   menuImage: {width:150, height:100, borderRadius:5, resizeMode:"cover"},
+  noImage: {backgroundColor:"rgba(152, 153, 152, 0.2)", justifyContent:"center"},
+  noImageText:{textAlign:"center", color:"rgb(109, 107, 109)"},
   description: {color:"#3a3939", textAlign:"center", flex:1},
   price: {textAlign:"center", fontWeight:"bold", color:"rgb(60, 3, 3)"},
   order: {alignItems:"center", backgroundColor:"rgb(219, 127, 46)", color:"white", borderRadius:5, alignSelf:"center", paddingHorizontal:6, marginTop:10 },
+  orderText: {color:"white", fontWeight:"bold"},
+  cartBadge: {textAlign:"center", color:"white", backgroundColor:"rgb(100, 35, 5)", alignSelf:"center", paddingHorizontal:12, paddingVertical:3, borderRadius:12, marginBottom:4, fontWeight:"bold"},
   categoriesSelected: {backgroundColor:"rgb(127, 44, 5)"},
   categoriesText: {color:"white", fontWeight:"bold"},
   categoriesSelectedText: {color:"black"}
